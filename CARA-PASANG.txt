@@ -1,0 +1,45 @@
+APLIKASI AIR LIMBAH TAMBANG - CARA MEMASANG
+===========================================
+
+Isi folder ini (semua file harus diunggah bersama, jangan dipisah):
+  index.html, manifest.webmanifest, sw.js, icon-192.png, icon-512.png,
+  icon-maskable-512.png, apple-touch-icon.png, favicon.png
+
+LANGKAH 1 - Taruh di internet (gratis, dengan GitHub Pages)
+  1. Buat akun di https://github.com (gratis).
+  2. Klik "New repository", beri nama misalnya: air-limbah. Pilih Public, klik Create.
+  3. Klik "uploading an existing file", seret SEMUA file di folder ini, klik Commit changes.
+  4. Buka Settings > Pages. Pada "Branch" pilih main, folder / (root), klik Save.
+  5. Tunggu 1-2 menit. Alamat aplikasi muncul, contoh:
+     https://namaanda.github.io/air-limbah/
+
+LANGKAH 2 - Pasang di HP
+  Android (Chrome): buka alamat tadi, tekan tombol "Pasang aplikasi" di kanan atas
+                    (atau menu titik tiga > "Instal aplikasi").
+  iPhone (Safari):  buka alamat tadi, tekan tombol Bagikan > "Tambah ke Layar Utama".
+  Komputer (Chrome/Edge): klik ikon pasang di ujung kanan kolom alamat.
+
+Setelah terpasang, aplikasi punya ikon sendiri, terbuka layar penuh tanpa
+kolom alamat, dan tetap bisa dibuka tanpa sinyal. Karena memakai https,
+foto dokumentasi bisa langsung ikut terlampir saat kirim ke WhatsApp.
+
+MEMPERBARUI APLIKASI
+  Unggah index.html yang baru (dan naikkan angka versi air-limbah-v3 di sw.js) ke repository yang sama (timpa yang lama).
+  HP akan mengambil versi baru otomatis saat ada sinyal.
+
+CATATAN
+  - Data dan foto tersimpan di masing-masing HP. Data lama di browser
+    TIDAK otomatis pindah ke aplikasi baru karena alamatnya berbeda.
+    Jika memakai server sinkronisasi (Apps Script), isi lagi alamat server
+    dan kode akses di menu Pengaturan, data akan termuat dari server.
+    Jika tidak, unduh dulu data lama sebagai Excel/CSV sebagai cadangan.
+
+
+CATATAN PENGGUNAAN DI HP
+- Buka alamat HTTPS aplikasi melalui Chrome (Android) atau Safari (iPhone).
+- Android: pilih Pasang aplikasi atau menu ⋮ > Instal aplikasi.
+- iPhone: tekan Bagikan > Tambah ke Layar Utama.
+- File ZIP ini belum menjadi APK dan tidak bisa dipasang dengan mengetuk ZIP.
+  Aplikasi perlu diunggah ke hosting HTTPS (misalnya GitHub Pages) terlebih dahulu.
+- Data lokal tersimpan di browser/perangkat masing-masing. Untuk berbagi data
+  antarperangkat, aktifkan konfigurasi sinkronisasi server di menu Pengaturan.
