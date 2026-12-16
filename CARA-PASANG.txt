@@ -1,45 +1,46 @@
-APLIKASI AIR LIMBAH TAMBANG - CARA MEMASANG
-===========================================
+APLIKASI AIR LIMBAH TAMBANG - SINKRONISASI FOTO ANTAR PERANGKAT
 
-Isi folder ini (semua file harus diunggah bersama, jangan dipisah):
-  index.html, manifest.webmanifest, sw.js, icon-192.png, icon-512.png,
-  icon-maskable-512.png, apple-touch-icon.png, favicon.png
+FITUR
+- Data dan stok tetap tersinkron melalui Google Spreadsheet.
+- Foto dokumentasi baru disimpan ke Google Drive dalam folder "FOTO AIR LIMBAH".
+- Foto ditautkan ke ID data pada Spreadsheet dan dapat dimuat dari perangkat lain.
+- Foto dapat dibuka/diunduh melalui tautan Drive. File foto disetel "Anyone with the link - Viewer".
 
-LANGKAH 1 - Taruh di internet (gratis, dengan GitHub Pages)
-  1. Buat akun di https://github.com (gratis).
-  2. Klik "New repository", beri nama misalnya: air-limbah. Pilih Public, klik Create.
-  3. Klik "uploading an existing file", seret SEMUA file di folder ini, klik Commit changes.
-  4. Buka Settings > Pages. Pada "Branch" pilih main, folder / (root), klik Save.
-  5. Tunggu 1-2 menit. Alamat aplikasi muncul, contoh:
-     https://namaanda.github.io/air-limbah/
+LANGKAH A - SIAPKAN KODE RAHASIA
+1. Buat kode akses baru yang panjang dan unik. Jangan gunakan lagi kode akses lama yang pernah dibagikan.
+2. Buka Code.gs dan ganti GANTI_DENGAN_KODE_RAHASIA_BARU dengan kode baru tersebut.
+3. Kode akses harus sama persis dengan yang nanti dimasukkan di Pengaturan website.
 
-LANGKAH 2 - Pasang di HP
-  Android (Chrome): buka alamat tadi, tekan tombol "Pasang aplikasi" di kanan atas
-                    (atau menu titik tiga > "Instal aplikasi").
-  iPhone (Safari):  buka alamat tadi, tekan tombol Bagikan > "Tambah ke Layar Utama".
-  Komputer (Chrome/Edge): klik ikon pasang di ujung kanan kolom alamat.
+LANGKAH B - PERBARUI APPS SCRIPT
+1. Buka project Apps Script yang terhubung ke Spreadsheet Database Air Limbah.
+2. Ganti seluruh isi Code.gs dengan file Code.gs dari ZIP ini.
+3. Simpan.
+4. Deploy > Manage deployments > ikon pensil > Version: New version > Deploy.
+5. Pastikan Execute as: Me. Akses Web App: Anyone (jika tersedia dan sesuai kebijakan akun).
+6. Salin URL Web App yang berakhir /exec.
 
-Setelah terpasang, aplikasi punya ikon sendiri, terbuka layar penuh tanpa
-kolom alamat, dan tetap bisa dibuka tanpa sinyal. Karena memakai https,
-foto dokumentasi bisa langsung ikut terlampir saat kirim ke WhatsApp.
+Saat pertama kali menyimpan foto, Apps Script akan meminta izin akses Google Drive. Berikan izin karena skrip perlu membuat folder dan file foto di Drive.
 
-MEMPERBARUI APLIKASI
-  Unggah index.html yang baru (dan naikkan angka versi air-limbah-v3 di sw.js) ke repository yang sama (timpa yang lama).
-  HP akan mengambil versi baru otomatis saat ada sinyal.
+LANGKAH C - PERBARUI WEBSITE GITHUB
+1. Ekstrak ZIP ini.
+2. Unggah SEMUA file di dalam folder hasil ekstrak ke repository GitHub Pages yang sama, timpa file lama.
+3. Commit changes dan tunggu GitHub Pages selesai diperbarui.
 
-CATATAN
-  - Data dan foto tersimpan di masing-masing HP. Data lama di browser
-    TIDAK otomatis pindah ke aplikasi baru karena alamatnya berbeda.
-    Jika memakai server sinkronisasi (Apps Script), isi lagi alamat server
-    dan kode akses di menu Pengaturan, data akan termuat dari server.
-    Jika tidak, unduh dulu data lama sebagai Excel/CSV sebagai cadangan.
+LANGKAH D - ATUR WEBSITE
+1. Buka website, masuk Pengaturan.
+2. Isi nama petugas jika diperlukan.
+3. Isi Kode akses dengan kode baru yang sama dengan ACCESS_CODE di Code.gs.
+4. Isi URL server dengan URL Web App /exec saja. Jangan tambahkan ?token=...
+5. Klik Simpan pengaturan dan tunggu status Tersinkron.
 
+PENTING TENTANG FOTO
+- Foto yang diambil setelah versi ini dipasang akan diunggah ke Google Drive saat data disimpan dan koneksi tersedia.
+- Foto lama yang hanya tersimpan di IndexedDB perangkat asal belum otomatis dipindahkan. Buka data lama tersebut di perangkat asal, pastikan foto tampil, lalu simpan/perbarui data saat online agar foto diunggah.
+- Karena Anda memilih "Anyone with the link - Viewer", siapa pun yang memperoleh tautan foto dapat melihatnya. Jangan unggah foto yang bersifat rahasia/pribadi.
+- Jangan hapus folder "FOTO AIR LIMBAH" atau file fotonya secara manual di Drive jika masih digunakan oleh data.
+- Uji dahulu dengan satu data dan satu foto. Tunggu pesan sinkronisasi foto berhasil, lalu buka aplikasi di perangkat lain dan periksa riwayat/laporan WhatsApp.
+- Foto yang gagal diunggah tetap tersimpan di perangkat asal. Pastikan perangkat tetap online dan coba simpan ulang data.
+- Spreadsheet tetap menyimpan metadata foto (ID file dan tautan), bukan isi foto/base64.
 
-CATATAN PENGGUNAAN DI HP
-- Buka alamat HTTPS aplikasi melalui Chrome (Android) atau Safari (iPhone).
-- Android: pilih Pasang aplikasi atau menu ⋮ > Instal aplikasi.
-- iPhone: tekan Bagikan > Tambah ke Layar Utama.
-- File ZIP ini belum menjadi APK dan tidak bisa dipasang dengan mengetuk ZIP.
-  Aplikasi perlu diunggah ke hosting HTTPS (misalnya GitHub Pages) terlebih dahulu.
-- Data lokal tersimpan di browser/perangkat masing-masing. Untuk berbagi data
-  antarperangkat, aktifkan konfigurasi sinkronisasi server di menu Pengaturan.
+CATATAN KEAMANAN
+Kode akses yang dimasukkan ke website tetap dapat dilihat oleh orang yang memeriksa kode sumber browser. Kode ini bukan pengamanan kuat untuk data sensitif. Akses file foto mengikuti setelan Drive "Anyone with the link".

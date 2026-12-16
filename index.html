@@ -225,7 +225,7 @@ function prev(){var r={ph:num($("ph").value),tss:num($("tss").value),fe:num($("f
 function add(){var bad=NAIDS.filter(function(i){var v=$(i).value.trim();return v!==""&&!isNA(v)&&!/^\d+([.,]\d+)?$/.test(v)})[0];if(bad){$("msg").textContent="Isi angka (contoh 7,5) atau N/A jika tidak diukur: "+$(bad).parentNode.parentNode.querySelector("label").textContent;$(bad).focus();return}var r={id:nid(),tgl:$("tgl").value,jam:$("jam").value,kpl:$("kpl").value,ph:num($("ph").value),tss:num($("tss").value),fe:num($("fe").value),mn:num($("mn").value),phi:num($("phi").value),tssi:num($("tssi").value),fei:num($("fei").value),mni:num($("mni").value),dbs:num($("deb").value),dbj:dh(3600),deb:dh(86400),wt:num($("wt").value),wtt:num($("wtt").value),taw:num($("taw").value),kap:num($("kap").value),cat:$("cat").value.trim(),by:CFG.name||"",sh:$("sh").value,lok:$("lok").value.trim(),pmp:$("pmp").value,sbr:$("sbr").value.trim(),tin:num($("tin").value),tim:$("tim").value.trim(),nf:PH.length};
 if(!r.tgl){$("msg").textContent="Tanggal wajib diisi.";return}
 if(r.ph==null&&r.tss==null&&r.deb==null&&r.taw==null&&r.kap==null){$("msg").textContent="Isi minimal satu data (pH, TSS, debit, atau dosis).";return}
-var ed=!!EID,ix;if(ed){ix=D.findIndex(function(x){return x.id==EID});r.id=EID;if(ix>=0)D[ix]=r;else D.push(r)}else D.push(r);save();push({t:"put",r:r});(PH.length?fput(r.id,PH.map(function(x){return x.blob})):fdel(r.id)).catch(function(){});$("msg").textContent="Data "+r.kpl+(ed?" diperbarui.":" tersimpan.");reset();render();if(ed)document.querySelector('.tabs button[data-t="r"]').click()}
+var ed=!!EID,ix,photoBlobs=PH.map(function(x){return x.blob});if(ed){ix=D.findIndex(function(x){return x.id==EID});r.id=EID;if(ix>=0&&!photoBlobs.length&&D[ix].photos){r.photos=D[ix].photos;r.nf=D[ix].photos.length}if(ix>=0)D[ix]=r;else D.push(r)}else D.push(r);save();push({t:"put",r:r});if(photoBlobs.length){fput(r.id,photoBlobs).catch(function(){});uploadPhotos(r.id,photoBlobs).then(function(){if($("msg"))$("msg").textContent="Data dan foto "+r.kpl+" berhasil disinkronkan."}).catch(function(e){if($("msg"))$("msg").textContent="Data tersimpan; foto masih di perangkat ini dan akan dicoba lagi: "+(e.message||"gagal unggah")})}else fdel(r.id).catch(function(){});$("msg").textContent="Data "+r.kpl+(ed?" diperbarui.":" tersimpan.");reset();render();if(ed)document.querySelector('.tabs button[data-t="r"]').click()}
 function flt(){var k=$("fk").value,a=$("fa").value,b=$("fb").value;return D.filter(function(r){return(!k||r.kpl==k)&&(!a||r.tgl>=a)&&(!b||r.tgl<=b)})}
 function sum(a,k){return a.reduce(function(s,r){return s+(r[k]||0)},0)}
 function srt(a){return a.slice().sort(function(x,y){return(y.tgl+y.jam)>(x.tgl+x.jam)?1:-1})}
@@ -276,14 +276,58 @@ h+='<div class="g" style="grid-template-columns:repeat(auto-fit,minmax(300px,1fr
 +'</div><p class="sub" style="margin:8px 0 0">8 data terakhir. Batang merah = outlet melewati baku mutu; garis merah putus-putus = baku mutu; area hijau pada grafik pH = rentang aman.</p></div>'});$("ch").innerHTML=h}
 function edit(id){var r=D.filter(function(x){return String(x.id)==id})[0];if(!r)return;EID=r.id;$("tgl").value=r.tgl;$("jam").value=r.jam;$("kpl").value=r.kpl;["phi","tssi","fei","mni","ph","tss","fe","mn","wt","wtt","taw","kap","cat"].forEach(function(i){$(i).value=r[i]==null?(i=="cat"?"":"-"):r[i]});var q=r.dbs!=null?r.dbs:(r.deb!=null?r.deb/86400:null);$("deb").value=q==null?"-":+q.toFixed(6);$("sh").value=r.sh||"";$("lok").value=r.lok||"";$("pmp").value=r.pmp||"";$("sbr").value=r.sbr||"";$("tin").value=r.tin==null?"-":r.tin;$("tim").value=r.tim||"";clrPH();fget(r.id).then(function(l){PH=l.map(function(b){return{blob:b,url:URL.createObjectURL(b)}});renderPH()}).catch(function(){});$("deb").oninput();$("sv").textContent="Simpan perubahan";$("eb").classList.remove("hid");$("msg").textContent="";naUp();prev();stokUI();document.querySelector('.tabs button[data-t="i"]').click();window.scrollTo(0,0)}
 function nid(){return Date.now()*1000+Math.floor(Math.random()*1000)}
-function loadx(){try{CFG=Object.assign({url:"",token:"",name:""},JSON.parse(localStorage.getItem(KEY+"_cfg")||"{}"))}catch(e){}try{Q=JSON.parse(localStorage.getItem(KEY+"_q")||"[]")}catch(e){Q=[]}}
+function loadx(){try{CFG=Object.assign({url:"",token:"",name:""},JSON.parse(localStorage.getItem(KEY+"_cfg")||"{}"));CFG.url=cleanServerUrl(CFG.url)}catch(e){}try{Q=JSON.parse(localStorage.getItem(KEY+"_q")||"[]")}catch(e){Q=[]}}
 function saveq(){try{localStorage.setItem(KEY+"_q",JSON.stringify(Q))}catch(e){}}
 function stat(m,bad){var b=$("sy");b.textContent=m;b.style.color=bad?"#ffb4a8":"#b9cbcf"}
 function applyCfg(){$("cn").value=CFG.name;$("cu").value=CFG.url;$("ck").value=CFG.token;$("cl").classList.toggle("hid",!!CFG.url);stat(CFG.url?(Q.length?"Menunggu kirim: "+Q.length:"Terhubung ke server"):"Mode lokal (belum terhubung)")}
+function cleanServerUrl(u){return String(u||"").trim().replace(/[?#].*$/,"").replace(/\/+$/,"")}
+function jsonpRead(){
+  return new Promise(function(resolve,reject){
+    if(!CFG.url){resolve({data:[],stok:[]});return}
+    var cb="airLimbahCb"+Date.now()+Math.floor(Math.random()*100000),script=document.createElement("script"),done=false;
+    var timer=setTimeout(function(){finish(new Error("Waktu koneksi habis saat membaca server"))},15000);
+    function finish(err,data){if(done)return;done=true;clearTimeout(timer);try{delete window[cb]}catch(e){window[cb]=undefined}if(script.parentNode)script.parentNode.removeChild(script);if(err)reject(err);else resolve(data)}
+    window[cb]=function(data){finish(null,data)};
+    script.onerror=function(){finish(new Error("Gagal memuat respons server (JSONP). Periksa URL dan izin deployment."))};
+    script.src=cleanServerUrl(CFG.url)+"?token="+encodeURIComponent(CFG.token)+"&callback="+encodeURIComponent(cb)+"&_="+Date.now();
+    document.head.appendChild(script);
+  });
+}
+function opsConfirmed(ops,data,stok){
+  var latest={};
+  ops.forEach(function(op){var group=(op.t==="sput"||op.t==="sdel")?"stok":"data";latest[group+":"+String(op.id!=null?op.id:(op.r&&op.r.id))]=op});
+  return Object.keys(latest).every(function(k){
+    var op=latest[k],isStok=k.indexOf("stok:")===0,arr=isStok?stok:data,id=String(op.id!=null?op.id:(op.r&&op.r.id)),found=arr.filter(function(x){return String(x.id)===id})[0];
+    if(op.t==="del"||op.t==="sdel")return !found;
+    return !!found&&JSON.stringify(found)===JSON.stringify(op.r);
+  });
+}
 function push(o){if(!CFG.url)return;Q.push(o);saveq();flush()}
-function flush(){if(!CFG.url||busy)return Promise.resolve();busy=true;stat("Menyinkronkan...");var n=Q.length,p=n?fetch(CFG.url,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({token:CFG.token,ops:Q.slice(0,n)})}).then(function(r){return r.json()}).then(function(j){if(!j.ok)throw new Error(j.error||"ditolak server");Q=Q.slice(n);saveq()}):Promise.resolve();return p.then(function(){busy=false;return Q.length?flush():pull()}).catch(function(e){busy=false;stat("Gagal sinkron"+(Q.length?" ("+Q.length+" data menunggu)":"")+": "+(e.message||"offline"),1)})}
-function pull(){if(!CFG.url||Q.length)return Promise.resolve();return fetch(CFG.url+"?token="+encodeURIComponent(CFG.token)).then(function(r){return r.json()}).then(function(j){if(j.error)throw new Error(j.error);D=j.data||[];S=j.stok||[];save();render();stat("Tersinkron "+new Date().toTimeString().slice(0,5))}).catch(function(e){stat("Gagal memuat: "+(e.message||"offline"),1)})}
-$("cs").onclick=function(){var u=$("cu").value.trim(),old=CFG.url;CFG={url:u,token:$("ck").value.trim(),name:$("cn").value.trim()};try{localStorage.setItem(KEY+"_cfg",JSON.stringify(CFG))}catch(e){}if(u&&u!==old){Q=D.map(function(r){return{t:"put",r:r}}).concat(S.map(function(r){return{t:"sput",r:r}}));saveq()}applyCfg();$("cm").textContent=u?"Pengaturan tersimpan. Menghubungkan ke server...":"Pengaturan tersimpan. Aplikasi berjalan dalam mode lokal.";flush()};
+function flush(){
+  if(!CFG.url||busy)return Promise.resolve();
+  busy=true;stat("Menyinkronkan...");
+  var n=Q.length,batch=Q.slice(0,n),request;
+  if(n){
+    request=fetch(cleanServerUrl(CFG.url),{method:"POST",mode:"no-cors",headers:{"Content-Type":"text/plain;charset=UTF-8"},body:JSON.stringify({token:CFG.token,ops:batch})})
+      .then(function(){return new Promise(function(resolve){setTimeout(resolve,1200)})})
+      .then(function(){return jsonpRead()})
+      .then(function(j){
+        if(j.error)throw new Error(j.error);
+        if(!opsConfirmed(batch,j.data||[],j.stok||[]))throw new Error("Server belum mengonfirmasi perubahan. Data tetap antre dan akan dicoba lagi.");
+        Q=Q.slice(n);saveq();D=j.data||[];S=j.stok||[];save();render();
+      });
+  }else{
+    request=jsonpRead().then(function(j){if(j.error)throw new Error(j.error);D=j.data||[];S=j.stok||[];save();render()});
+  }
+  return request.then(function(){
+    busy=false;stat("Tersinkron "+new Date().toTimeString().slice(0,5));
+    if(Q.length)return flush();
+  }).catch(function(e){
+    busy=false;stat("Gagal sinkron"+(Q.length?" ("+Q.length+" data menunggu)":"")+": "+(e.message||"offline"),1);
+  });
+}
+function pull(){if(!CFG.url||Q.length)return Promise.resolve();return jsonpRead().then(function(j){if(j.error)throw new Error(j.error);D=j.data||[];S=j.stok||[];save();render();stat("Tersinkron "+new Date().toTimeString().slice(0,5))}).catch(function(e){stat("Gagal memuat: "+(e.message||"offline"),1)})}
+$("cs").onclick=function(){var u=cleanServerUrl($("cu").value),old=cleanServerUrl(CFG.url);CFG={url:u,token:$("ck").value.trim(),name:$("cn").value.trim()};$("cu").value=u;try{localStorage.setItem(KEY+"_cfg",JSON.stringify(CFG))}catch(e){}if(u&&u!==old){Q=D.map(function(r){return{t:"put",r:r}}).concat(S.map(function(r){return{t:"sput",r:r}}));saveq()}applyCfg();$("cm").textContent=u?"Pengaturan tersimpan. Menghubungkan ke server...":"Pengaturan tersimpan. Aplikasi berjalan dalam mode lokal.";flush()};
 $("sy").onclick=function(){if(CFG.url)flush()};
 setInterval(function(){if(CFG.url&&!document.hidden)flush()},60000);
 document.addEventListener("visibilitychange",function(){if(!document.hidden&&CFG.url)flush()});
@@ -418,7 +462,11 @@ $("wx").onclick=function(){$("wp").classList.add("hid")};
 var PH=[],WP=[],WL=false,IDBP=null;
 function idb(){return IDBP||(IDBP=new Promise(function(res,rej){var q=indexedDB.open("airlimbah_foto",1);q.onupgradeneeded=function(){q.result.createObjectStore("f")};q.onsuccess=function(){res(q.result)};q.onerror=function(){rej(q.error)}}))}
 function fput(id,l){return idb().then(function(db){return new Promise(function(res,rej){var t=db.transaction("f","readwrite");t.objectStore("f").put(l,String(id));t.oncomplete=res;t.onerror=function(){rej(t.error)}})})}
-function fget(id){return idb().then(function(db){return new Promise(function(res){var q=db.transaction("f").objectStore("f").get(String(id));q.onsuccess=function(){res(q.result||[])};q.onerror=function(){res([])}})})}
+function remotePhoto(meta){return new Promise(function(resolve,reject){var cb="airFotoCb"+Date.now()+Math.floor(Math.random()*100000),sc=document.createElement("script"),done=false,timer=setTimeout(function(){finish(new Error("Waktu unduh foto habis"))},20000);function finish(err,val){if(done)return;done=true;clearTimeout(timer);try{delete window[cb]}catch(e){window[cb]=undefined}if(sc.parentNode)sc.parentNode.removeChild(sc);if(err)reject(err);else resolve(val)}window[cb]=function(j){if(j.error){finish(new Error(j.error));return}try{var bin=atob(j.data),a=new Uint8Array(bin.length);for(var i=0;i<bin.length;i++)a[i]=bin.charCodeAt(i);finish(null,new Blob([a],{type:j.mime||meta.mime||"image/jpeg"}))}catch(e){finish(e)}};sc.onerror=function(){finish(new Error("Tidak dapat mengunduh foto dari Drive"))};sc.src=cleanServerUrl(CFG.url)+"?token="+encodeURIComponent(CFG.token)+"&photoId="+encodeURIComponent(meta.fileId)+"&callback="+encodeURIComponent(cb)+"&_="+Date.now();document.head.appendChild(sc)})}
+function fget(id){return idb().then(function(db){return new Promise(function(res){var q=db.transaction("f").objectStore("f").get(String(id));q.onsuccess=function(){res(q.result||[])};q.onerror=function(){res([])}})}).then(function(local){if(local&&local.length)return local;var r=D.filter(function(x){return String(x.id)===String(id)})[0],photos=r&&Array.isArray(r.photos)?r.photos:[];if(!photos.length||!CFG.url)return[];return Promise.all(photos.map(remotePhoto))})}
+function blobData(blob){return new Promise(function(resolve,reject){var fr=new FileReader();fr.onload=function(){resolve(String(fr.result).split(",")[1]||"")};fr.onerror=function(){reject(fr.error||new Error("Gagal membaca foto"))};fr.readAsDataURL(blob)})}
+function postPhotoOps(ops){return fetch(cleanServerUrl(CFG.url),{method:"POST",mode:"no-cors",headers:{"Content-Type":"text/plain;charset=UTF-8"},body:JSON.stringify({token:CFG.token,ops:ops})})}
+function uploadPhotos(id,blobs){if(!CFG.url||!CFG.token)return Promise.reject(new Error("Server belum diatur"));var tries=0;function wait(ms){return new Promise(function(r){setTimeout(r,ms)})}function waitRecord(){return jsonpRead().then(function(j){if(j.error)throw new Error(j.error);var r=(j.data||[]).filter(function(x){return String(x.id)===String(id)})[0];if(r)return r;if(++tries>=10)throw new Error("Data utama belum terkonfirmasi di server");return wait(1200).then(waitRecord)})}return waitRecord().then(function(){return postPhotoOps([{t:"photoClear",id:id}])}).then(function(){return wait(900)}).then(function(){return blobs.reduce(function(p,b,i){return p.then(function(){return blobData(b).then(function(data){return postPhotoOps([{t:"photoPut",id:id,photo:{name:"dokumentasi-"+(i+1)+".jpg",mime:b.type||"image/jpeg",data:data}}])}).then(function(){return wait(1000)}).then(function(){return jsonpRead()}).then(function(j){var r=(j.data||[]).filter(function(x){return String(x.id)===String(id)})[0];if(!r||!r.photos||r.photos.length<i+1)throw new Error("Server belum mengonfirmasi foto "+(i+1))})})},Promise.resolve())})}
 function fdel(id){return idb().then(function(db){return new Promise(function(res,rej){var t=db.transaction("f","readwrite");t.objectStore("f").delete(String(id));t.oncomplete=res;t.onerror=function(){rej(t.error)}})})}
 function shrink(file){return new Promise(function(res,rej){var u=URL.createObjectURL(file),im=new Image();im.onload=function(){var m=1280,k=Math.min(1,m/Math.max(im.width,im.height)),c=document.createElement("canvas");c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext("2d").drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(function(b){b?res(b):rej()},"image/jpeg",.72)};im.onerror=function(){URL.revokeObjectURL(u);rej()};im.src=u})}
 function renderPH(){var h="";PH.forEach(function(x,i){h+='<div class="th"><img alt="Foto '+(i+1)+'" src="'+x.url+'"><button type="button" data-fx="'+i+'" aria-label="Hapus foto">&times;</button></div>'});$("fth").innerHTML=h;$("fcn").textContent=PH.length?PH.length+" dari 6 foto":"Maksimal 6 foto"}
