@@ -4461,15 +4461,21 @@ function remotePhoto(meta) {
           fr.readAsDataURL(blob);
         });
       }
-      function postPhotoOps(ops) {
-        return fetch(cleanServerUrl(CFG.url), {
-          method: "POST",
-          mode: "no-cors",
-          headers: { "Content-Type": "text/plain;charset=UTF-8" },
-          body: JSON.stringify({ token: CFG.token, ops: ops }),
-        });
-      }
-      function uploadPhotos(id, blobs) {
+     function postPhotoOps(ops) {
+  function sendOnce() {
+    return fetch(cleanServerUrl(CFG.url), {
+      method: "POST",
+      mode: "no-cors",
+      headers: { "Content-Type": "text/plain;charset=UTF-8" },
+      body: JSON.stringify({ token: CFG.token, ops: ops })
+    });
+  }
+  return sendOnce().catch(function () {
+    return new Promise(function (r) { setTimeout(r, 1200); }).then(sendOnce);
+  });
+}
+
+function uploadPhotos(id, blobs) {
   if (!CFG.url || !CFG.token) return Promise.reject(new Error("Server belum diatur"));
   function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
   function waitRecord(tries) {
@@ -4489,7 +4495,7 @@ function remotePhoto(meta) {
       var r = (j.data || []).filter(function (x) { return String(x.id) === String(id); })[0];
       var cnt = r && Array.isArray(r.photos) ? r.photos.length : 0;
       if (cnt >= expected) return r;
-      if (tries >= 8) throw new Error("Server belum mengonfirmasi foto " + expected);
+      if (tries >= 10) throw new Error("Server belum mengonfirmasi foto " + expected);
       return wait(1500).then(function () { return waitPhotoCount(expected, tries + 1); });
     });
   }
@@ -4521,6 +4527,34 @@ function remotePhoto(meta) {
       }
     });
 }
+  return waitRecord(0)
+    .then(function () { return postPhotoOps([{ t: "photoClear", id: id }]); })
+    .then(function () { return wait(1200); })
+    .then(function () {
+      return blobs.reduce(function (p, b, i) {
+        return p.then(function () {
+          return blobData(b).then(function (data) {
+            return postPhotoOps([{
+              t: "photoPut",
+              id: id,
+              photo: { name: "dokumentasi-" + (i + 1) + ".jpg", mime: b.type || "image/jpeg", data: data }
+            }]);
+          })
+          .then(function () { return wait(1500); })
+          .then(function () { return waitPhotoCount(i + 1, 0); });
+        });
+      }, Promise.resolve());
+    })
+    .then(function () { return jsonpRead(); })
+    .then(function (j) {
+      if (j && !j.error && Array.isArray(j.data)) {
+        D = j.data;
+        if (Array.isArray(j.stok)) S = j.stok;
+        save();
+        render();
+      }
+    });
+
       function fdel(id) {
         return idb().then(function (db) {
           return new Promise(function (res, rej) {
