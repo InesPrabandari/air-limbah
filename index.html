@@ -4384,49 +4384,67 @@
           });
         });
       }
-      function remotePhoto(meta){
-  return new Promise(function(resolve,reject){
-    if(!meta||!meta.fileId){reject(new Error("ID foto tidak valid"));return}
-    var cb="airFotoCb"+Date.now()+Math.floor(Math.random()*100000),sc=document.createElement("script"),done=false,
-      timer=setTimeout(function(){finish(new Error("Waktu unduh foto habis"))},25000);
-    function finish(err,val){
-      if(done)return;done=true;clearTimeout(timer);
-      try{delete window[cb]}catch(e){window[cb]=undefined}
-      if(sc.parentNode)sc.parentNode.removeChild(sc);
-      if(err)reject(err);else resolve(val);
+     function base64ToBlob(j, fallbackMime) {
+  if (!j || j.error) throw new Error((j && j.error) || "Gagal memuat foto dari server");
+  var raw = String(j.data || "");
+  if (raw.indexOf(",") >= 0) raw = raw.split(",")[1];
+  var bin = atob(raw), a = new Uint8Array(bin.length);
+  for (var i = 0; i < bin.length; i++) a[i] = bin.charCodeAt(i);
+  return new Blob([a], { type: j.mime || fallbackMime || "image/jpeg" });
+}
+
+function jsonpPhotoFallback(base, mime) {
+  return new Promise(function (resolve, reject) {
+    var cb = "airFotoCb" + Date.now() + Math.floor(Math.random() * 100000),
+      sc = document.createElement("script"),
+      done = false,
+      timer = setTimeout(function () { finish(new Error("Waktu unduh foto habis")); }, 25000);
+    function finish(err, val) {
+      if (done) return; done = true; clearTimeout(timer);
+      try { delete window[cb]; } catch (e) { window[cb] = undefined; }
+      if (sc.parentNode) sc.parentNode.removeChild(sc);
+      if (err) reject(err); else resolve(val);
     }
-    window[cb]=function(j){
-      if(!j||j.error){finish(new Error((j&&j.error)||"Gagal memuat foto dari server"));return}
-      try{
-        var raw=String(j.data||"");
-        if(raw.indexOf(",")>=0)raw=raw.split(",")[1];
-        var bin=atob(raw),a=new Uint8Array(bin.length);
-        for(var i=0;i<bin.length;i++)a[i]=bin.charCodeAt(i);
-        finish(null,new Blob([a],{type:j.mime||meta.mime||"image/jpeg"}));
-      }catch(e){finish(e)}
+    window[cb] = function (j) {
+      try { finish(null, base64ToBlob(j, mime)); } catch (e) { finish(e); }
     };
-    sc.onerror=function(){finish(new Error("Tidak dapat mengunduh foto dari Drive"))};
-    sc.src=cleanServerUrl(CFG.url)+"?token="+encodeURIComponent(CFG.token)+"&photoId="+encodeURIComponent(meta.fileId)+"&callback="+encodeURIComponent(cb)+"&_="+Date.now();
+    sc.onerror = function () { finish(new Error("Tidak dapat mengunduh foto dari Drive")); };
+    sc.src = base + "&callback=" + encodeURIComponent(cb) + "&_=" + Date.now();
     document.head.appendChild(sc);
   });
 }
-      function fget(id){
-  return idb().then(function(db){
-    return new Promise(function(res){
-      var q=db.transaction("f").objectStore("f").get(String(id));
-      q.onsuccess=function(){res(q.result||[])};
-      q.onerror=function(){res([])};
+
+function remotePhoto(meta) {
+  if (!meta || !meta.fileId) return Promise.reject(new Error("ID foto tidak valid"));
+  var base = cleanServerUrl(CFG.url) + "?token=" + encodeURIComponent(CFG.token) + "&photoId=" + encodeURIComponent(meta.fileId);
+  if (window.fetch) {
+    return fetch(base + "&_=" + Date.now(), { cache: "no-store" })
+      .then(function (resp) {
+        if (!resp.ok) throw new Error("HTTP " + resp.status);
+        return resp.json();
+      })
+      .then(function (j) { return base64ToBlob(j, meta.mime); })
+      .catch(function () { return jsonpPhotoFallback(base, meta.mime); });
+  }
+  return jsonpPhotoFallback(base, meta.mime);
+}
+      function fget(id) {
+  return idb().then(function (db) {
+    return new Promise(function (res) {
+      var q = db.transaction("f").objectStore("f").get(String(id));
+      q.onsuccess = function () { res(q.result || []); };
+      q.onerror = function () { res([]); };
     });
-  }).then(function(local){
-    if(local&&local.length)return local;
-    var r=D.filter(function(x){return String(x.id)===String(id)})[0],
-      photos=r&&Array.isArray(r.photos)?r.photos:[];
-    if(!photos.length||!CFG.url)return[];
-    return Promise.all(photos.map(function(m){
-      return remotePhoto(m).catch(function(){return null});
-    })).then(function(list){
-      var valid=list.filter(Boolean);
-      if(valid.length)fput(id,valid).catch(function(){});
+  }).then(function (local) {
+    if (local && local.length) return local;
+    var r = D.filter(function (x) { return String(x.id) === String(id); })[0],
+      photos = r && Array.isArray(r.photos) ? r.photos : [];
+    if (!photos.length || !CFG.url) return [];
+    return Promise.all(photos.map(function (m) {
+      return remotePhoto(m).catch(function () { return null; });
+    })).then(function (list) {
+      var valid = list.filter(Boolean);
+      if (valid.length) fput(id, valid).catch(function () {});
       return valid;
     });
   });
@@ -4451,42 +4469,57 @@
           body: JSON.stringify({ token: CFG.token, ops: ops }),
         });
       }
-      function uploadPhotos(id,blobs){
-  if(!CFG.url||!CFG.token)return Promise.reject(new Error("Server belum diatur"));
-  var tries=0;
-  function wait(ms){return new Promise(function(r){setTimeout(r,ms)})}
-  function waitRecord(){
-    return jsonpRead().then(function(j){
-      if(j.error)throw new Error(j.error);
-      var r=(j.data||[]).filter(function(x){return String(x.id)===String(id)})[0];
-      if(r)return r;
-      if(++tries>=12)throw new Error("Data utama belum terkonfirmasi di server");
-      return wait(1200).then(waitRecord);
+      function uploadPhotos(id, blobs) {
+  if (!CFG.url || !CFG.token) return Promise.reject(new Error("Server belum diatur"));
+  function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+  function waitRecord(tries) {
+    tries = tries || 0;
+    return jsonpRead().then(function (j) {
+      if (j && j.error) throw new Error(j.error);
+      var r = (j.data || []).filter(function (x) { return String(x.id) === String(id); })[0];
+      if (r) return r;
+      if (tries >= 15) throw new Error("Data utama belum terkonfirmasi di server");
+      return wait(1500).then(function () { return waitRecord(tries + 1); });
     });
   }
-  return waitRecord().then(function(){
-    return postPhotoOps([{t:"photoClear",id:id}]);
-  }).then(function(){return wait(1000)}).then(function(){
-    return blobs.reduce(function(p,b,i){
-      return p.then(function(){
-        return blobData(b).then(function(data){
-          return postPhotoOps([{t:"photoPut",id:id,photo:{name:"dokumentasi-"+(i+1)+".jpg",mime:b.type||"image/jpeg",data:data}}]);
-        }).then(function(){return wait(1200)}).then(function(){return jsonpRead()}).then(function(j){
-          var r=(j.data||[]).filter(function(x){return String(x.id)===String(id)})[0];
-          if(!r||!r.photos||r.photos.length<i+1)throw new Error("Server belum mengonfirmasi foto "+(i+1));
+  function waitPhotoCount(expected, tries) {
+    tries = tries || 0;
+    return jsonpRead().then(function (j) {
+      if (j && j.error) throw new Error(j.error);
+      var r = (j.data || []).filter(function (x) { return String(x.id) === String(id); })[0];
+      var cnt = r && Array.isArray(r.photos) ? r.photos.length : 0;
+      if (cnt >= expected) return r;
+      if (tries >= 8) throw new Error("Server belum mengonfirmasi foto " + expected);
+      return wait(1500).then(function () { return waitPhotoCount(expected, tries + 1); });
+    });
+  }
+  return waitRecord(0)
+    .then(function () { return postPhotoOps([{ t: "photoClear", id: id }]); })
+    .then(function () { return wait(1200); })
+    .then(function () {
+      return blobs.reduce(function (p, b, i) {
+        return p.then(function () {
+          return blobData(b).then(function (data) {
+            return postPhotoOps([{
+              t: "photoPut",
+              id: id,
+              photo: { name: "dokumentasi-" + (i + 1) + ".jpg", mime: b.type || "image/jpeg", data: data }
+            }]);
+          })
+          .then(function () { return wait(1500); })
+          .then(function () { return waitPhotoCount(i + 1, 0); });
         });
-      });
-    },Promise.resolve());
-  }).then(function(){
-    return jsonpRead();
-  }).then(function(j){
-    if(j&&!j.error&&Array.isArray(j.data)){
-      D=j.data;
-      if(Array.isArray(j.stok))S=j.stok;
-      save();
-      render();
-    }
-  });
+      }, Promise.resolve());
+    })
+    .then(function () { return jsonpRead(); })
+    .then(function (j) {
+      if (j && !j.error && Array.isArray(j.data)) {
+        D = j.data;
+        if (Array.isArray(j.stok)) S = j.stok;
+        save();
+        render();
+      }
+    });
 }
       function fdel(id) {
         return idb().then(function (db) {
