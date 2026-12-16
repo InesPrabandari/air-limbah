@@ -4527,33 +4527,6 @@ function uploadPhotos(id, blobs) {
       }
     });
 }
-  return waitRecord(0)
-    .then(function () { return postPhotoOps([{ t: "photoClear", id: id }]); })
-    .then(function () { return wait(1200); })
-    .then(function () {
-      return blobs.reduce(function (p, b, i) {
-        return p.then(function () {
-          return blobData(b).then(function (data) {
-            return postPhotoOps([{
-              t: "photoPut",
-              id: id,
-              photo: { name: "dokumentasi-" + (i + 1) + ".jpg", mime: b.type || "image/jpeg", data: data }
-            }]);
-          })
-          .then(function () { return wait(1500); })
-          .then(function () { return waitPhotoCount(i + 1, 0); });
-        });
-      }, Promise.resolve());
-    })
-    .then(function () { return jsonpRead(); })
-    .then(function (j) {
-      if (j && !j.error && Array.isArray(j.data)) {
-        D = j.data;
-        if (Array.isArray(j.stok)) S = j.stok;
-        save();
-        render();
-      }
-    });
 
       function fdel(id) {
         return idb().then(function (db) {
