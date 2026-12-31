@@ -2327,7 +2327,7 @@
               '" y="' +
               (H - B - h - 3) +
               '" font-size="9" text-anchor="middle" fill="var(--tx)">' +
-              +val.toFixed(val >= 100 ? 0 : 1) +
+              +val.toFixed(val >= 100 ? 0 : val > 0 && val < 5 ? 2 : 1) +
               "</text>";
           });
           s +=
@@ -2486,7 +2486,7 @@
           }
         } else down();
       });
-      function kcharts(a) {
+function kcharts(a) {
         var h = "",
           sel = $("fk").value;
         Object.keys(KPL)
@@ -2547,6 +2547,34 @@
                 BM.ph,
                 function (r, q) {
                   return q == "ph" && (r.ph < BM.ph[0] || r.ph > BM.ph[1]);
+                },
+              ) +
+              bl(
+                "Fe (mg/L)",
+                p,
+                [
+                  ["fei", "Inlet", "var(--mu)"],
+                  ["fe", "Outlet", "var(--ac)"],
+                ],
+                [BM.fe],
+                0,
+                null,
+                function (r, q) {
+                  return q == "fe" && r.fe > BM.fe;
+                },
+              ) +
+              bl(
+                "Mn (mg/L)",
+                p,
+                [
+                  ["mni", "Inlet", "var(--mu)"],
+                  ["mn", "Outlet", "var(--ac)"],
+                ],
+                [BM.mn],
+                0,
+                null,
+                function (r, q) {
+                  return q == "mn" && r.mn > BM.mn;
                 },
               ) +
               bl(
