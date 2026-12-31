@@ -2486,39 +2486,43 @@
           }
         } else down();
       });
-function kcharts(a) {
+function latestByDate(rows) {
+        var map = Object.create(null);
+        rows
+          .slice()
+          .sort(function (x, y) {
+            return (x.tgl + " " + (x.jam || "")).localeCompare(
+              y.tgl + " " + (y.jam || ""),
+            );
+          })
+          .forEach(function (r) {
+            if (r && r.tgl) map[r.tgl] = r;
+          });
+        return Object.keys(map)
+          .sort()
+          .map(function (tgl) {
+            return map[tgl];
+          });
+      }
+      function kcharts(a) {
         var h = "",
           sel = $("fk").value;
         Object.keys(KPL)
           .sort()
           .forEach(function (k) {
             if (sel && sel != k) return;
-            var all = a
-                .filter(function (r) {
-                  return r.kpl == k;
-                })
-                .sort(function (x, y) {
-                  return x.tgl + x.jam > y.tgl + y.jam ? 1 : -1;
-                }),
-              p = all.slice(-8);
+            var all = a.filter(function (r) {
+                return r.kpl == k;
+              }),
+              daily = latestByDate(all),
+              p = daily.slice(-8);
             h += '<div class="card"><h2>Grafik ' + k + "</h2>";
             if (!p.length) {
               h +=
                 '<p class="sub" style="margin:0">Belum ada data pada rentang ini.</p></div>';
               return;
             }
-            var dd = {};
-            all.forEach(function (r) {
-              var o = dd[r.tgl] || (dd[r.tgl] = { tgl: r.tgl, taw: 0, kap: 0 });
-              o.taw += r.taw || 0;
-              o.kap += r.kap || 0;
-            });
-            var dp = Object.keys(dd)
-              .sort()
-              .slice(-8)
-              .map(function (x) {
-                return dd[x];
-              });
+            var dp = p;
             h +=
               '<div class="g" style="grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:18px">' +
               bl(
@@ -2589,7 +2593,7 @@ function kcharts(a) {
                 null,
                 null,
               ) +
-              '</div><p class="sub" style="margin:8px 0 0">8 data terakhir. Batang merah = outlet melewati baku mutu; garis merah putus-putus = baku mutu; area hijau pada grafik pH = rentang aman.</p></div>';
+              '</div><p class="sub" style="margin:8px 0 0">Maksimal 8 tanggal terakhir (input terakhir per tanggal). Batang merah = outlet melewati baku mutu; garis merah putus-putus = baku mutu; area hijau pada grafik pH = rentang aman.</p></div>';
           });
         $("ch").innerHTML = h;
       }
